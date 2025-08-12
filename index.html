@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTML Editor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1e1e1e;
+            color: #fff;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        .header {
+            background: #2d2d30;
+            padding: 10px 20px;
+            border-bottom: 1px solid #3e3e42;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .btn {
+            background: #0e639c;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+        
+        .btn:hover {
+            background: #1177bb;
+        }
+        
+        .btn:disabled {
+            background: #555;
+            cursor: not-allowed;
+        }
+        
+        .btn.toggle {
+            background: #6c5ce7;
+        }
+        
+        .btn.toggle:hover {
+            background: #5b4cdb;
+        }
+        
+        .btn.toggle.active {
+            background: #fd79a8;
+        }
+        
+        .status {
+            font-size: 12px;
+            color: #ccc;
+        }
+        
+        .error {
+            color: #f48771;
+        }
+        
+        .success {
+            color: #73c991;
+        }
+        
+        .main-container {
+            display: flex;
+            height: calc(100vh - 60px);
+            transition: all 0.3s ease;
+        }
+        
+        .editor-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #3e3e42;
+            transform: translateX(0);
+            transition: all 0.3s ease;
+        }
+        
+        .editor-panel.hidden {
+            transform: translateX(-100%);
+            width: 0;
+            min-width: 0;
+            flex: 0;
+            opacity: 0;
+        }
+        
+        .panel-header {
+            background: #2d2d30;
+            padding: 8px 16px;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #ccc;
+        }
+        
+        .editor {
+            flex: 1;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            border: none;
+            outline: none;
+            padding: 16px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            resize: none;
+            tab-size: 2;
+        }
+        
+        .editor::-webkit-scrollbar {
+            width: 12px;
+        }
+        
+        .editor::-webkit-scrollbar-track {
+            background: #2d2d30;
+        }
+        
+        .editor::-webkit-scrollbar-thumb {
+            background: #555;
+            border-radius: 6px;
+        }
+        
+        .editor::-webkit-scrollbar-thumb:hover {
+            background: #666;
+        }
+        
+        .preview-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #fff;
+            transition: all 0.3s ease;
+        }
+        
+        .preview-panel.full {
+            flex: 1;
+        }
+        
+        .preview-header {
+            background: #f5f5f5;
+            color: #333;
+            padding: 8px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .preview-title {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .preview-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        
+        .mode-btn {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 11px;
+            transition: background 0.2s;
+        }
+        
+        .mode-btn:hover {
+            background: #5a6268;
+        }
+        
+        .mode-btn.active {
+            background: #28a745;
+        }
+        
+        .preview-container {
+            flex: 1;
+            position: relative;
+            background: white;
+            overflow: hidden;
+        }
+        
+        .preview-frame {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: white;
+        }
+        
+        .editable-frame {
+            width: calc(100% - 40px);
+            height: calc(100% - 40px);
+            border: none;
+            background: white;
+            color: #333;
+            padding: 20px;
+            margin: 0;
+            overflow-y: scroll !important;
+            overflow-x: hidden;
+            outline: none;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-size: 14px;
+            line-height: 1.6;
+            box-sizing: content-box;
+            word-wrap: break-word;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+        }
+        
+        .editable-frame::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .editable-frame::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        
+        .editable-frame::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 4px;
+        }
+        
+        .editable-frame::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+        
+        .toolbar {
+            background: #f8f9fa;
+            border-bottom: 1px solid #dee2e6;
+            padding: 8px 12px;
+            display: none;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+        
+        .toolbar.show {
+            display: flex;
+        }
+        
+        .toolbar-btn {
+            background: none;
+            border: 1px solid #ced4da;
+            padding: 4px 8px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+            color: #495057;
+            min-width: 28px;
+        }
+        
+        .toolbar-btn:hover {
+            background: #e9ecef;
+        }
+        
+        .toolbar-btn.active {
+            background: #007bff;
+            color: white;
+            border-color: #007bff;
+        }
+        
+        #headingSelect {
+            padding: 4px;
+            border: 1px solid #ced4da;
+            border-radius: 3px;
+            background: white;
+            color: #495057;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="title">HTML Editor</div>
+        <div class="controls">
+            <div class="status" id="status">Ready</div>
+            <button class="btn toggle" id="toggleBtn">Show Code</button>
+            <button class="btn" id="updateBtn" disabled>Update</button>
+        </div>
+    </div>
+    
+    <div class="main-container" id="mainContainer">
+        <div class="editor-panel hidden" id="editorPanel">
+            <div class="panel-header">HTML Source Code</div>
+            <textarea class="editor" id="htmlEditor" placeholder="HTML kod buraya yüklenecek..."></textarea>
+        </div>
+        
+        <div class="preview-panel full" id="previewPanel">
+            <div class="preview-header">
+                <div class="preview-title">Document Editor</div>
+                <div class="preview-controls">
+                    <button class="mode-btn active" id="editModeBtn">Edit</button>
+                    <button class="mode-btn" id="previewModeBtn">Preview</button>
+                </div>
+            </div>
+            
+            <div class="toolbar" id="toolbar">
+                <button class="toolbar-btn" data-command="bold" title="Bold"><b>B</b></button>
+                <button class="toolbar-btn" data-command="italic" title="Italic"><i>I</i></button>
+                <button class="toolbar-btn" data-command="underline" title="Underline"><u>U</u></button>
+                <span style="border-left: 1px solid #dee2e6; margin: 0 4px;"></span>
+                <button class="toolbar-btn" data-command="insertUnorderedList" title="Bullet List">• List</button>
+                <button class="toolbar-btn" data-command="insertOrderedList" title="Numbered List">1. List</button>
+                <span style="border-left: 1px solid #dee2e6; margin: 0 4px;"></span>
+                <button class="toolbar-btn" data-command="justifyLeft" title="Align Left">←</button>
+                <button class="toolbar-btn" data-command="justifyCenter" title="Align Center">↕</button>
+                <button class="toolbar-btn" data-command="justifyRight" title="Align Right">→</button>
+                <span style="border-left: 1px solid #dee2e6; margin: 0 4px;"></span>
+                <select class="toolbar-btn" id="headingSelect">
+                    <option value="">Paragraph</option>
+                    <option value="h1">Heading 1</option>
+                    <option value="h2">Heading 2</option>
+                    <option value="h3">Heading 3</option>
+                    <option value="h4">Heading 4</option>
+                    <option value="h5">Heading 5</option>
+                    <option value="h6">Heading 6</option>
+                </select>
+            </div>
+            
+            <div class="preview-container">
+                <div class="editable-frame" id="editableFrame" contenteditable="true"></div>
+                <iframe class="preview-frame" id="previewFrame" style="display: none;"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Prevent multiple class declarations
+        if (typeof HTMLEditor === 'undefined') {
+            class HTMLEditor {
+                constructor() {
+                    try {
+                        // Prevent multiple instances
+                        if (window.htmlEditorInstance) {
+                            console.log('HTML Editor already initialized');
+                            return window.htmlEditorInstance;
+                        }
+                        
+                        // Get DOM elements
+                        this.editor = document.getElementById('htmlEditor');
+                        this.editableFrame = document.getElementById('editableFrame');
+                        this.previewFrame = document.getElementById('previewFrame');
+                        this.updateBtn = document.getElementById('updateBtn');
+                        this.toggleBtn = document.getElementById('toggleBtn');
+                        this.editModeBtn = document.getElementById('editModeBtn');
+                        this.previewModeBtn = document.getElementById('previewModeBtn');
+                        this.status = document.getElementById('status');
+                        this.toolbar = document.getElementById('toolbar');
+                        this.editorPanel = document.getElementById('editorPanel');
+                        this.previewPanel = document.getElementById('previewPanel');
+                        this.headingSelect = document.getElementById('headingSelect');
+                        
+                        // Validate required elements
+                        const requiredElements = {
+                            editor: this.editor,
+                            editableFrame: this.editableFrame,
+                            previewFrame: this.previewFrame,
+                            updateBtn: this.updateBtn,
+                            toggleBtn: this.toggleBtn,
+                            editModeBtn: this.editModeBtn,
+                            previewModeBtn: this.previewModeBtn,
+                            status: this.status,
+                            toolbar: this.toolbar,
+                            editorPanel: this.editorPanel,
+                            previewPanel: this.previewPanel,
+                            headingSelect: this.headingSelect
+                        };
+                        
+                        for (const [name, element] of Object.entries(requiredElements)) {
+                            if (!element) {
+                                console.error(`Required element not found: ${name}`);
+                                return;
+                            }
+                        }
+                        
+                        // Initialize properties
+                        this.recordId = null;
+                        this.webhookUrl = null;
+                        this.originalContent = '';
+                        this.isCodeVisible = false;
+                        this.isEditMode = true;
+                        
+                        // Mark as initialized
+                        window.htmlEditorInstance = this;
+                        
+                        // Initialize functionality
+                        this.initializeEditor();
+                        this.initializeToolbar();
+                        this.loadFromURL();
+                        
+                        console.log('HTML Editor initialized successfully');
+                    } catch (error) {
+                        console.error('Error initializing HTML Editor:', error);
+                    }
+                }
+                
+                initializeEditor() {
+                    // Code editor input handler
+                    this.editor.addEventListener('input', () => {
+                        if (this.isCodeVisible) {
+                            this.updateEditableContent();
+                            this.checkForChanges();
+                        }
+                    });
+                    
+                    // Editable frame input handler
+                    this.editableFrame.addEventListener('input', () => {
+                        if (!this.isCodeVisible) {
+                            this.updateCodeFromEditable();
+                            this.checkForChanges();
+                        }
+                    });
+                    
+                    // Update button click handler
+                    this.updateBtn.addEventListener('click', () => {
+                        this.updateRecord();
+                    });
+                    
+                    // Toggle code view
+                    this.toggleBtn.addEventListener('click', () => {
+                        this.toggleCodeView();
+                    });
+                    
+                    // Mode switching
+                    this.editModeBtn.addEventListener('click', () => {
+                        this.setEditMode(true);
+                    });
+                    
+                    this.previewModeBtn.addEventListener('click', () => {
+                        this.setEditMode(false);
+                    });
+                    
+                    // Tab support in textarea
+                    this.editor.addEventListener('keydown', (e) => {
+                        if (e.key === 'Tab') {
+                            e.preventDefault();
+                            const start = this.editor.selectionStart;
+                            const end = this.editor.selectionEnd;
+                            const value = this.editor.value;
+                            
+                            this.editor.value = value.substring(0, start) + '  ' + value.substring(end);
+                            this.editor.selectionStart = this.editor.selectionEnd = start + 2;
+                        }
+                    });
+                }
+                
+                initializeToolbar() {
+                    // Toolbar button handlers
+                    const toolbarButtons = document.querySelectorAll('.toolbar-btn[data-command]');
+                    toolbarButtons.forEach(btn => {
+                        btn.addEventListener('click', (e) => {
+                            e.preventDefault();
+                            const command = btn.dataset.command;
+                            try {
+                                document.execCommand(command, false, null);
+                                this.editableFrame.focus();
+                                this.updateCodeFromEditable();
+                            } catch (error) {
+                                console.error('Command execution error:', error);
+                            }
+                        });
+                    });
+                    
+                    // Heading select handler
+                    this.headingSelect.addEventListener('change', (e) => {
+                        const heading = e.target.value;
+                        try {
+                            if (heading) {
+                                document.execCommand('formatBlock', false, heading);
+                            } else {
+                                document.execCommand('formatBlock', false, 'p');
+                            }
+                            this.editableFrame.focus();
+                            this.updateCodeFromEditable();
+                        } catch (error) {
+                            console.error('Heading format error:', error);
+                        }
+                    });
+                    
+                    // Update toolbar state on selection change
+                    document.addEventListener('selectionchange', () => {
+                        if (this.isEditMode && document.activeElement === this.editableFrame) {
+                            this.updateToolbarState();
+                        }
+                    });
+                }
+                
+                updateToolbarState() {
+                    // Update button states based on current selection
+                    document.querySelectorAll('.toolbar-btn[data-command]').forEach(btn => {
+                        const command = btn.dataset.command;
+                        try {
+                            if (document.queryCommandState(command)) {
+                                btn.classList.add('active');
+                            } else {
+                                btn.classList.remove('active');
+                            }
+                        } catch (e) {
+                            // Some commands might not support queryCommandState
+                        }
+                    });
+                }
+                
+                toggleCodeView() {
+                    this.isCodeVisible = !this.isCodeVisible;
+                    
+                    if (this.isCodeVisible) {
+                        this.editorPanel.classList.remove('hidden');
+                        this.previewPanel.classList.remove('full');
+                        this.toggleBtn.textContent = 'Hide Code';
+                        this.toggleBtn.classList.add('active');
+                        this.updateCodeFromEditable();
+                    } else {
+                        this.editorPanel.classList.add('hidden');
+                        this.previewPanel.classList.add('full');
+                        this.toggleBtn.textContent = 'Show Code';
+                        this.toggleBtn.classList.remove('active');
+                    }
+                }
+                
+                setEditMode(isEdit) {
+                    this.isEditMode = isEdit;
+                    
+                    if (isEdit) {
+                        this.editModeBtn.classList.add('active');
+                        this.previewModeBtn.classList.remove('active');
+                        this.editableFrame.style.display = 'block';
+                        this.previewFrame.style.display = 'none';
+                        this.toolbar.classList.add('show');
+                        this.editableFrame.contentEditable = true;
+                    } else {
+                        this.editModeBtn.classList.remove('active');
+                        this.previewModeBtn.classList.add('active');
+                        this.editableFrame.style.display = 'none';
+                        this.previewFrame.style.display = 'block';
+                        this.toolbar.classList.remove('show');
+                        this.updatePreviewFrame();
+                    }
+                }
+                
+                updateEditableContent() {
+                    const htmlContent = this.editor.value;
+                    this.editableFrame.innerHTML = htmlContent;
+                }
+                
+                updateCodeFromEditable() {
+                    this.editor.value = this.editableFrame.innerHTML;
+                }
+                
+                updatePreviewFrame() {
+                    const htmlContent = this.editableFrame.innerHTML;
+                    const previewDoc = this.previewFrame.contentDocument || this.previewFrame.contentWindow.document;
+                    previewDoc.open();
+                    previewDoc.write(`<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; line-height: 1.6; }
+    </style>
+</head>
+<body>
+    ${htmlContent}
+</body>
+</html>`);
+                    previewDoc.close();
+                }
+                
+                loadFromURL() {
+                    try {
+                        const urlParams = new URLSearchParams(window.location.search);
+                        const encodedHtml = urlParams.get('html');
+                        this.recordId = urlParams.get('record_id');
+                        this.webhookUrl = urlParams.get('webhook_url');
+                        
+                        if (!encodedHtml) {
+                            this.setStatus('URL\'de HTML parametresi bulunamadı', 'error');
+                            // Set sample content for testing
+                            const sampleContent = '<h1>Sample Content</h1><p>This is a sample paragraph for testing the editor.</p>';
+                            this.originalContent = sampleContent;
+                            this.editor.value = sampleContent;
+                            this.editableFrame.innerHTML = sampleContent;
+                            return;
+                        }
+                        
+                        if (!this.recordId) {
+                            this.setStatus('URL\'de record_id parametresi bulunamadı', 'error');
+                        }
+                        
+                        if (!this.webhookUrl) {
+                            this.setStatus('URL\'de webhook_url parametresi bulunamadı', 'error');
+                        }
+                        
+                        // Try multiple decoding methods
+                        let decodedHtml = '';
+                        try {
+                            // First try standard decodeURIComponent
+                            decodedHtml = decodeURIComponent(encodedHtml);
+                        } catch (e1) {
+                            try {
+                                // If that fails, try decoding with replace method
+                                decodedHtml = encodedHtml.replace(/\+/g, ' ');
+                                decodedHtml = decodeURIComponent(decodedHtml);
+                            } catch (e2) {
+                                try {
+                                    // Last resort: try base64 decode if it looks like base64
+                                    if (this.isBase64(encodedHtml)) {
+                                        decodedHtml = atob(encodedHtml);
+                                    } else {
+                                        // Use as-is if all decoding fails
+                                        decodedHtml = encodedHtml;
+                                        this.setStatus('HTML decode edilemedi, raw metin kullanılıyor', 'error');
+                                    }
+                                } catch (e3) {
+                                    // Final fallback
+                                    decodedHtml = encodedHtml;
+                                    this.setStatus('HTML decode edilemedi, raw metin kullanılıyor', 'error');
+                                }
+                            }
+                        }
+                        
+                        this.originalContent = decodedHtml;
+                        this.editor.value = decodedHtml;
+                        this.editableFrame.innerHTML = decodedHtml;
+                        
+                        if (decodedHtml === encodedHtml) {
+                            this.setStatus('HTML raw olarak yüklendi', 'error');
+                        } else {
+                            this.setStatus('HTML başarıyla yüklendi', 'success');
+                        }
+                        
+                    } catch (error) {
+                        this.setStatus('HTML yüklenirken hata oluştu: ' + error.message, 'error');
+                        console.error('Load from URL error:', error);
+                        
+                        // Set sample content as fallback
+                        const sampleContent = '<h1>Error Loading Content</h1><p>Could not load HTML from URL parameters. Using sample content.</p>';
+                        this.originalContent = sampleContent;
+                        this.editor.value = sampleContent;
+                        this.editableFrame.innerHTML = sampleContent;
+                    }
+                }
+                
+                isBase64(str) {
+                    try {
+                        return btoa(atob(str)) === str;
+                    } catch (err) {
+                        return false;
+                    }
+                }
+                
+                getCurrentContent() {
+                    return this.isEditMode ? this.editableFrame.innerHTML : this.editor.value;
+                }
+                
+                checkForChanges() {
+                    const currentContent = this.getCurrentContent();
+                    const hasChanges = currentContent !== this.originalContent;
+                    this.updateBtn.disabled = !hasChanges;
+                    
+                    if (hasChanges) {
+                        this.setStatus('Değişiklikler kaydedilmedi');
+                    } else {
+                        this.setStatus('Değişiklik yok');
+                    }
+                }
+                
+                async updateRecord() {
+                    if (!this.webhookUrl || !this.recordId) {
+                        this.setStatus('Güncelleme parametreleri eksik', 'error');
+                        return;
+                    }
+                    
+                    this.updateBtn.disabled = true;
+                    this.setStatus('Güncelleniyor...');
+                    
+                    try {
+                        const currentContent = this.getCurrentContent();
+                        
+                        const response = await fetch(this.webhookUrl, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify({
+                                action: 'update',
+                                record_id: this.recordId,
+                                html_content: currentContent
+                            })
+                        });
+                        
+                        if (response.ok) {
+                            this.originalContent = currentContent;
+                            this.setStatus('Başarıyla güncellendi', 'success');
+                            this.checkForChanges();
+                        } else {
+                            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                        }
+                    } catch (error) {
+                        this.setStatus('Güncelleme hatası: ' + error.message, 'error');
+                        this.updateBtn.disabled = false;
+                    }
+                }
+                
+                setStatus(message, type = 'normal') {
+                    this.status.textContent = message;
+                    this.status.className = 'status';
+                    if (type === 'error') {
+                        this.status.classList.add('error');
+                    } else if (type === 'success') {
+                        this.status.classList.add('success');
+                    }
+                }
+            }
+        }
+        
+        // Initialize when DOM is ready
+        document.addEventListener('DOMContentLoaded', function() {
+            if (!window.htmlEditorInstance) {
+                setTimeout(function() {
+                    try {
+                        window.htmlEditorInstance = new HTMLEditor();
+                    } catch (error) {
+                        console.error('Editor initialization failed:', error);
+                    }
+                }, 100);
+            }
+        });
+        
+        // Fallback initialization
+        window.addEventListener('load', function() {
+            if (!window.htmlEditorInstance) {
+                try {
+                    window.htmlEditorInstance = new HTMLEditor();
+                } catch (error) {
+                    console.error('Fallback initialization failed:', error);
+                }
+            }
+        });
+    </script>
+</body>
+</html>
